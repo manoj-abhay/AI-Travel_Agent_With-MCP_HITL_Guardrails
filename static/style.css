@@ -1,0 +1,1122 @@
+/* =========================================================
+   AI Travel Agent — "aeronautical chart" theme
+   Pale chart paper, magenta airways, blue water, amber for
+   the one step that needs a person: your review.
+   ========================================================= */
+
+/* Lets the plane's position be animated smoothly (see .plane) */
+@property --plane-pos {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  /* Colour */
+  --paper: #e8efea;      /* chart base */
+  --grid: #d6e0d9;       /* lat/long lines */
+  --ink: #14213d;
+  --ink-soft: #4a5670;
+  --rule: #c3cfc7;
+  --card: #ffffff;
+  --airway: #a3137f;     /* magenta airway: route + main action */
+  --airway-dark: #7d0d61;
+  --water: #2f5f94;      /* links, focus */
+  --signal: #e8a317;     /* amber: needs your attention */
+  --signal-wash: #fff6e0;
+  --danger: #b3261e;
+  --danger-wash: #fdecea;
+  --ok: #2e7d4f;
+
+  /* Type */
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Space */
+  --gap: 1.5rem;
+  --page-width: 1140px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 106.25%; /* 17px base */
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-body);
+  line-height: 1.55;
+  color: var(--ink);
+  background-color: var(--paper);
+  /* Faint chart grid, like latitude/longitude lines */
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: -1px -1px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+a {
+  color: var(--water);
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ===================== Top bar ===================== */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(var(--page-width), calc(100% - 2.5rem));
+  margin: 0 auto;
+  padding: 1.25rem 0;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.wordmark-plane {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: var(--airway);
+  transform: rotate(45deg);
+}
+
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.health-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--rule);
+}
+
+.health[data-state="online"] .health-dot {
+  background: var(--ok);
+}
+
+.health[data-state="offline"] .health-dot {
+  background: var(--danger);
+}
+
+/* ===================== Page ===================== */
+.page {
+  width: min(var(--page-width), calc(100% - 2.5rem));
+  margin: 0 auto;
+  padding-bottom: 4rem;
+}
+
+.intro {
+  padding: 2.5rem 0 2rem;
+}
+
+.intro h1 {
+  font-size: clamp(3.4rem, 9vw, 7rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+
+.lede {
+  max-width: 36rem;
+  margin-top: 1rem;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
+}
+
+/* ===================== Buttons ===================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--airway);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--airway-dark);
+}
+
+.btn-outline {
+  background: var(--card);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+.btn-quiet {
+  background: transparent;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.btn-small {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.85rem;
+  font-size: 1rem;
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===================== Request form: the ticket ===================== */
+.ticket {
+  --notch: 14px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 15rem;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 1px 0 var(--rule), 0 14px 30px -18px rgba(20, 33, 61, 0.35);
+}
+
+/* The two half-circle notches where the stub tears off */
+.ticket::before,
+.ticket::after {
+  content: "";
+  position: absolute;
+  right: calc(15rem - var(--notch));
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.ticket::before {
+  top: calc(var(--notch) * -1);
+}
+
+.ticket::after {
+  bottom: calc(var(--notch) * -1);
+}
+
+.ticket-main {
+  padding: 1.5rem 1.75rem 1.25rem;
+}
+
+.ticket-stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-left: 2px dashed var(--rule);
+}
+
+.ticket-stub .btn {
+  width: 100%;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--rule);
+  border-radius: 10px;
+  background: #fbfcfb;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+textarea:focus {
+  border-color: var(--water);
+  outline: none;
+}
+
+textarea::placeholder {
+  color: #8592a3;
+}
+
+.field-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* Examples */
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.examples-label {
+  margin-right: 0.25rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.example {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.example:hover {
+  border-color: var(--airway);
+  color: var(--airway);
+}
+
+/* ===================== Notices ===================== */
+.notice {
+  margin-top: var(--gap);
+  padding: 1rem 1.25rem;
+  border-left: 6px solid;
+  border-radius: 6px;
+}
+
+.notice-error {
+  border-color: var(--danger);
+  background: var(--danger-wash);
+  color: #5c120e;
+}
+
+.notice-blocked {
+  border-color: var(--danger);
+  background: var(--card);
+}
+
+.notice-blocked h2 {
+  font-size: 1.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.notice-help {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+
+/* ===================== Route: the pipeline as an airway ===================== */
+.route {
+  margin-top: 2.75rem;
+}
+
+.route-track {
+  --stops: 6;
+  --mark: 26px;
+  --progress: 0; /* 0..1, set by script.js */
+  position: relative;
+}
+
+/* Dashed airway behind the stops, from first to last stop centre */
+.route-track::before,
+.route-track::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--mark) / 2 - 1.5px);
+  left: calc(100% / var(--stops) / 2);
+  height: 3px;
+}
+
+.route-track::before {
+  right: calc(100% / var(--stops) / 2);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--rule) 0 10px,
+    transparent 10px 18px
+  );
+}
+
+/* Solid magenta: the part of the route already flown */
+.route-track::after {
+  width: calc((100% - 100% / var(--stops)) * var(--progress));
+  background: var(--airway);
+  transition: width 0.6s ease;
+}
+
+.route-stops {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--stops), 1fr);
+  list-style: none;
+}
+
+.stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 0.25rem;
+}
+
+.stop-mark {
+  width: var(--mark);
+  height: var(--mark);
+  border: 3px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* "Your review" is a different waypoint symbol: a diamond */
+.stop-review .stop-mark {
+  border-radius: 4px;
+  transform: rotate(45deg) scale(0.85);
+}
+
+.stop-name {
+  margin-top: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.stop-note {
+  min-height: 1.3em;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.stop[data-state="done"] .stop-mark {
+  border-color: var(--airway);
+  background: var(--airway);
+}
+
+.stop[data-state="active"] .stop-mark {
+  border-color: var(--airway);
+  background: var(--card);
+}
+
+.stop[data-state="done"] .stop-name,
+.stop[data-state="active"] .stop-name {
+  color: var(--ink);
+}
+
+.stop[data-state="waiting"] .stop-mark {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.stop[data-state="waiting"] .stop-name {
+  color: var(--ink);
+}
+
+.stop[data-state="blocked"] .stop-mark {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.stop[data-state="blocked"] .stop-name {
+  color: var(--danger);
+}
+
+.stop[data-state="skipped"] .stop-name {
+  text-decoration: line-through;
+}
+
+/* The plane: its position is --plane-pos (0 = first stop, 1 = last) */
+.plane {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--mark) / 2 - 15px);
+  left: calc(100% / var(--stops) / 2 + (100% - 100% / var(--stops)) * var(--plane-pos) - 15px);
+  width: 30px;
+  height: 30px;
+  fill: var(--ink);
+  transform: rotate(90deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.plane.flying-draft {
+  animation: fly-draft 9s ease-in-out infinite;
+}
+
+.plane.flying-final {
+  animation: fly-final 3.5s ease-in-out infinite;
+}
+
+.plane.flying-revise {
+  transform: rotate(-90deg);
+  animation: fly-revise 3.5s ease-in-out infinite;
+}
+
+/* Fly from "Safety check" to "Draft", then start again */
+@keyframes fly-draft {
+  0% { --plane-pos: 0; opacity: 0; }
+  8% { opacity: 1; }
+  88% { --plane-pos: 0.6; opacity: 1; }
+  100% { --plane-pos: 0.6; opacity: 0; }
+}
+
+/* From "Your review" to "Final plan" */
+@keyframes fly-final {
+  0% { --plane-pos: 0.8; opacity: 0; }
+  15% { opacity: 1; }
+  85% { --plane-pos: 1; opacity: 1; }
+  100% { --plane-pos: 1; opacity: 0; }
+}
+
+/* Back from "Your review" to "Draft" for a revision */
+@keyframes fly-revise {
+  0% { --plane-pos: 0.8; opacity: 0; }
+  15% { opacity: 1; }
+  85% { --plane-pos: 0.6; opacity: 1; }
+  100% { --plane-pos: 0.6; opacity: 0; }
+}
+
+.route-status {
+  margin-top: 1.25rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+/* ===================== Trip ===================== */
+.trip {
+  margin-top: 2.5rem;
+}
+
+.trip-strip {
+  display: grid;
+  grid-template-columns: 2.2fr 1fr 1fr 1fr;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 14px;
+}
+
+.trip-strip > div {
+  padding: 1rem 1.25rem;
+}
+
+.trip-strip > div + div {
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.trip-leg {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.trip-leg-plane {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: #e9a6d6;
+  transform: rotate(90deg);
+}
+
+.trip-strip dt {
+  font-size: 0.85rem;
+  color: #b9c3d6;
+}
+
+.trip-strip dd {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.trip-leg dd {
+  font-size: 2rem;
+}
+
+/* Agents used + supervisor reasoning */
+.agents-used {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 1rem;
+}
+
+.agents-used-label {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+}
+
+.chips li {
+  padding: 0.2rem 0.75rem;
+  border: 1.5px solid var(--airway);
+  border-radius: 999px;
+  color: var(--airway);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.why {
+  flex-basis: 100%;
+}
+
+.why summary {
+  width: fit-content;
+  color: var(--water);
+  cursor: pointer;
+}
+
+.why p {
+  max-width: 46rem;
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+}
+
+/* Plan + review side by side */
+.trip-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: var(--gap);
+  align-items: start;
+  margin-top: 1.5rem;
+}
+
+/* ===================== The plan document ===================== */
+.plan {
+  background: var(--card);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 var(--rule), 0 20px 40px -28px rgba(20, 33, 61, 0.45);
+}
+
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 2rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.plan-head h2 {
+  font-size: 2.1rem;
+}
+
+.plan-sub {
+  margin-top: 0.2rem;
+  color: var(--ink-soft);
+}
+
+.plan-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Only needed when the review panel is below the plan (small screens) */
+.jump-review {
+  display: none;
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
+/* Markdown from the agents */
+.plan-body {
+  padding: 1.75rem 2rem 2.25rem;
+  max-width: 48rem;
+}
+
+.plan-body > :first-child {
+  margin-top: 0;
+}
+
+.plan-body h1 {
+  font-size: 2rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.plan-body h2 {
+  font-size: 1.6rem;
+  margin: 2.25rem 0 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--ink);
+}
+
+.plan-body h3 {
+  font-size: 1.3rem;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--airway-dark);
+}
+
+.plan-body p,
+.plan-body ul,
+.plan-body ol,
+.plan-body table,
+.plan-body blockquote {
+  margin-bottom: 1rem;
+}
+
+.plan-body ul,
+.plan-body ol {
+  padding-left: 1.4rem;
+}
+
+.plan-body li {
+  margin-bottom: 0.35rem;
+}
+
+.plan-body li::marker {
+  color: var(--airway);
+}
+
+.plan-body strong {
+  font-weight: 600;
+}
+
+.plan-body hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 1.75rem 0;
+}
+
+.plan-body blockquote {
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--water);
+  background: #f2f6fa;
+}
+
+.plan-body code {
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  background: #eef1f4;
+  font-size: 0.92em;
+}
+
+.plan-body table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.plan-body th,
+.plan-body td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.plan-body th {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  border-bottom: 2px solid var(--ink);
+}
+
+/* ===================== Review panel ===================== */
+.review,
+.done {
+  position: sticky;
+  top: 1rem;
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.review {
+  background: var(--signal-wash);
+  border-top: 6px solid var(--signal);
+}
+
+.review h2,
+.done h2 {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.review-text {
+  margin-bottom: 1.25rem;
+  color: var(--ink-soft);
+}
+
+.review textarea {
+  background: var(--card);
+}
+
+.review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+
+.plan-id {
+  margin-top: 1.25rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  word-break: break-all;
+}
+
+.done {
+  background: var(--card);
+  border-top: 6px solid var(--ok);
+}
+
+.done p {
+  margin-bottom: 1.1rem;
+  color: var(--ink-soft);
+}
+
+/* ===================== Agent notes ===================== */
+.notes {
+  margin-top: 3rem;
+  max-width: calc(100% - 21rem - var(--gap));
+}
+
+.notes h2 {
+  font-size: 1.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.note {
+  border-top: 1px solid var(--rule);
+}
+
+.note:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.note summary {
+  padding: 0.75rem 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note .plan-body {
+  padding: 0 0 1.25rem;
+  font-size: 0.95rem;
+}
+
+/* ===================== Footer ===================== */
+.footer {
+  width: min(var(--page-width), calc(100% - 2.5rem));
+  margin: 0 auto;
+  padding: 2rem 0 3rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+/* ===================== PDF export ===================== */
+/* script.js builds a separate element with this class for the PDF.
+
+   html2pdf draws it into a box exactly one A4 text-width wide (700px for
+   186 mm) and crops anything wider, so the width stays 700px. At that
+   scale 1px ≈ 0.75pt, so print sizes are set directly in px here:
+   body ≈ 10pt, tables ≈ 9.5pt, headings 12–15pt, like a normal printed
+   document. The page on screen is not affected. */
+.pdf-doc {
+  width: 700px;
+  padding: 4px 2px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.pdf-doc-title {
+  font-size: 28px;
+  margin-bottom: 4px;
+}
+
+.pdf-doc-meta {
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--airway);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.pdf-doc .plan-body {
+  padding: 0;
+  max-width: none;
+}
+
+.pdf-doc .plan-body h1 {
+  font-size: 22px;
+  margin: 14px 0 6px;
+}
+
+.pdf-doc .plan-body h2 {
+  font-size: 19px;
+  margin: 16px 0 6px;
+  padding-top: 6px;
+  border-top-width: 1.5px;
+}
+
+.pdf-doc .plan-body h3 {
+  font-size: 15.5px;
+  margin: 12px 0 4px;
+}
+
+.pdf-doc .plan-body p,
+.pdf-doc .plan-body ul,
+.pdf-doc .plan-body ol,
+.pdf-doc .plan-body table,
+.pdf-doc .plan-body blockquote {
+  margin-bottom: 8px;
+}
+
+.pdf-doc .plan-body ul,
+.pdf-doc .plan-body ol {
+  padding-left: 18px;
+}
+
+.pdf-doc .plan-body li {
+  margin-bottom: 2px;
+}
+
+.pdf-doc .plan-body hr {
+  margin: 12px 0;
+}
+
+.pdf-doc .plan-body blockquote {
+  padding: 4px 10px;
+}
+
+.pdf-doc .plan-body table {
+  display: table; /* full width on paper, no scroll box */
+  width: 100%;
+  table-layout: auto;
+  font-size: 12.5px;
+}
+
+.pdf-doc .plan-body th,
+.pdf-doc .plan-body td {
+  padding: 3px 6px;
+  overflow-wrap: break-word; /* only very long words (URLs) are broken */
+}
+
+.pdf-doc .plan-body th {
+  font-size: 13px;
+  border-bottom-width: 1.5px;
+}
+
+.pdf-doc h2,
+.pdf-doc h3,
+.pdf-doc tr,
+.pdf-doc li {
+  break-inside: avoid;
+}
+
+/* ===================== Small screens ===================== */
+@media (max-width: 900px) {
+  .trip-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .review,
+  .done {
+    position: static;
+  }
+
+  .notes {
+    max-width: none;
+  }
+
+  .jump-review {
+    display: inline-block;
+  }
+
+  .trip-strip {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .trip-leg {
+    grid-column: 1 / -1;
+  }
+
+  .trip-strip > div:nth-child(2) {
+    border-left: none;
+  }
+
+  .trip-strip > .trip-leg + div,
+  .trip-strip > .trip-leg ~ div {
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+  }
+}
+
+@media (max-width: 720px) {
+  html {
+    font-size: 100%;
+  }
+
+  .ticket {
+    grid-template-columns: 1fr;
+  }
+
+  /* On phones the stub sits below; keep only the dashed tear line */
+  .ticket::before,
+  .ticket::after {
+    display: none;
+  }
+
+  .ticket-main {
+    padding: 1.25rem 1.25rem 1rem;
+  }
+
+  .ticket-stub {
+    border-left: none;
+    border-top: 2px dashed var(--rule);
+    padding: 1.25rem;
+  }
+
+  /* The route becomes a vertical list of stops */
+  .route-track::before,
+  .route-track::after,
+  .plane {
+    display: none;
+  }
+
+  .route-stops {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .stop {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: left;
+  }
+
+  .stop-name {
+    margin-top: 0;
+  }
+
+  .stop-note {
+    min-height: 0;
+    margin-left: auto;
+  }
+
+  .route-status {
+    text-align: left;
+  }
+
+  .trip-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-strip > div + div {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .plan-head,
+  .plan-body {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .examples-label {
+    flex-basis: 100%;
+  }
+}
+
+/* ===================== Reduced motion ===================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Without animation, park the plane at the stop being worked on */
+  .plane.flying-draft { --plane-pos: 0.4; opacity: 1; }
+  .plane.flying-final { --plane-pos: 0.9; opacity: 1; }
+  .plane.flying-revise { --plane-pos: 0.7; opacity: 1; }
+}

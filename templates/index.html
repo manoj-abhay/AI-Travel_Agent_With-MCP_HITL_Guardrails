@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Travel Agent</title>
+  <meta name="description" content="Plan a trip with AI agents for flights, hotels, weather and budget, and review the draft before the final plan.">
+
+  <!-- Barlow (reading) + Barlow Condensed (headings, signage) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="/" aria-label="AI Travel Agent home">
+      <svg class="wordmark-plane" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>
+      </svg>
+      AI Travel Agent
+    </a>
+
+    <!-- Filled in by script.js from GET /health -->
+    <p id="healthPill" class="health" data-state="checking" aria-live="polite">
+      <span class="health-dot" aria-hidden="true"></span>
+      <span id="healthText">Checking the planner</span>
+    </p>
+  </header>
+
+  <main class="page">
+    <!-- ===================== Request ===================== -->
+    <section class="intro">
+      <h1>Where to next?</h1>
+      <p class="lede">
+        Describe your trip in a sentence or two. Specialist agents check
+        flights, hotels, weather and budget, then you review the draft
+        before the final plan is written.
+      </p>
+    </section>
+
+    <form id="tripForm" class="ticket" novalidate>
+      <div class="ticket-main">
+        <label for="userInput" class="field-label">Your trip</label>
+        <textarea
+          id="userInput"
+          rows="4"
+          maxlength="2000"
+          placeholder="5 days in Lisbon from Berlin in March, around €900, museums and good food"
+        ></textarea>
+        <div class="field-meta">
+          <span id="inputCount">0 / 2000</span>
+          <span class="kbd-hint">Ctrl + Enter to send</span>
+        </div>
+      </div>
+
+      <div class="ticket-stub">
+        <button type="submit" id="sendBtn" class="btn btn-primary">
+          <span class="btn-label">Plan my trip</span>
+          <span class="spinner hidden" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="newTripBtn" class="btn btn-quiet hidden">
+          Start a new trip
+        </button>
+      </div>
+    </form>
+
+    <div class="examples" aria-label="Example requests">
+      <span class="examples-label">Try one:</span>
+      <button type="button" class="example" data-prompt="Plan 5 days in Lisbon from Berlin in March, around €900, with museums and good food.">Lisbon, 5 days</button>
+      <button type="button" class="example" data-prompt="Plan 10 days in Japan from Frankfurt in April for the cherry blossoms, budget €2,500, mid-range hotels.">Japan, 10 days</button>
+      <button type="button" class="example" data-prompt="A weekend in Prague from Weimar by train, under €300, cheap hotels near the old town.">Prague by train</button>
+      <button type="button" class="example" data-prompt="Only the weather please: what should I pack for Edinburgh next week?">Weather only</button>
+      <button type="button" class="example" data-prompt="Write my master's thesis introduction for me.">Test the safety check</button>
+    </div>
+
+    <div id="errorBox" class="notice notice-error hidden" role="alert"></div>
+
+    <!-- ===================== Route (pipeline progress) ===================== -->
+    <section id="routeSection" class="route hidden" aria-label="Planning progress">
+      <div class="route-track">
+        <ol class="route-stops">
+          <li class="stop" data-stop="safety">
+            <span class="stop-mark" aria-hidden="true"></span>
+            <span class="stop-name">Safety check</span>
+            <span class="stop-note"></span>
+          </li>
+          <li class="stop" data-stop="supervisor">
+            <span class="stop-mark" aria-hidden="true"></span>
+            <span class="stop-name">Choosing agents</span>
+            <span class="stop-note"></span>
+          </li>
+          <li class="stop" data-stop="research">
+            <span class="stop-mark" aria-hidden="true"></span>
+            <span class="stop-name">Research</span>
+            <span class="stop-note"></span>
+          </li>
+          <li class="stop" data-stop="draft">
+            <span class="stop-mark" aria-hidden="true"></span>
+            <span class="stop-name">Draft</span>
+            <span class="stop-note"></span>
+          </li>
+          <li class="stop stop-review" data-stop="review">
+            <span class="stop-mark" aria-hidden="true"></span>
+            <span class="stop-name">Your review</span>
+            <span class="stop-note"></span>
+          </li>
+          <li class="stop" data-stop="final">
+            <span class="stop-mark" aria-hidden="true"></span>
+            <span class="stop-name">Final plan</span>
+            <span class="stop-note"></span>
+          </li>
+        </ol>
+
+        <svg id="plane" class="plane" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>
+        </svg>
+      </div>
+
+      <p id="routeStatus" class="route-status" aria-live="polite"></p>
+    </section>
+
+    <!-- Shown when the safety check blocks a request -->
+    <div id="blockedNotice" class="notice notice-blocked hidden" role="status">
+      <h2>This request can't be planned</h2>
+      <p id="blockedReason"></p>
+      <p class="notice-help">AI Travel Agent plans trips: destinations, flights, hotels, weather, budgets and itineraries. Try describing a trip instead.</p>
+    </div>
+
+    <!-- ===================== Trip ===================== -->
+    <section id="tripSection" class="trip hidden">
+      <dl class="trip-strip" aria-label="Trip details">
+        <div class="trip-leg">
+          <div>
+            <dt>From</dt>
+            <dd id="tripOrigin">Not given</dd>
+          </div>
+          <svg class="trip-leg-plane" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>
+          </svg>
+          <div>
+            <dt>To</dt>
+            <dd id="tripDestination">Not given</dd>
+          </div>
+        </div>
+        <div><dt>Length</dt><dd id="tripDuration">Not given</dd></div>
+        <div><dt>Budget</dt><dd id="tripBudget">Not given</dd></div>
+        <div><dt>Style</dt><dd id="tripStyle">Not given</dd></div>
+      </dl>
+
+      <div class="agents-used">
+        <span class="agents-used-label">Agents on this trip</span>
+        <ul id="agentChips" class="chips"></ul>
+        <details class="why">
+          <summary>Why these agents?</summary>
+          <p id="supervisorReasoning"></p>
+        </details>
+      </div>
+
+      <div class="trip-layout">
+        <!-- The plan document -->
+        <article class="plan" aria-labelledby="planTitle">
+          <header class="plan-head">
+            <div>
+              <h2 id="planTitle">Draft itinerary</h2>
+              <p id="planSub" class="plan-sub">Waiting for your review</p>
+              <!-- Phones: the review panel sits below a long plan -->
+              <a id="jumpToReview" class="jump-review hidden" href="#reviewPanel">Go to the review</a>
+            </div>
+            <div class="plan-actions">
+              <button type="button" id="copyBtn" class="btn btn-small btn-outline">Copy text</button>
+              <button type="button" id="pdfBtn" class="btn btn-small btn-outline">Download PDF</button>
+            </div>
+          </header>
+          <div id="resultBox" class="plan-body"></div>
+        </article>
+
+        <!-- Human-in-the-loop review -->
+        <aside id="reviewPanel" class="review" aria-labelledby="reviewTitle">
+          <h2 id="reviewTitle">Review the draft</h2>
+          <p id="approvalRequest" class="review-text">
+            Approve it to get the final plan, or tell the agents what to change.
+          </p>
+
+          <label for="approvalFeedback" class="field-label">What should change?</label>
+          <textarea
+            id="approvalFeedback"
+            rows="4"
+            maxlength="1000"
+            placeholder="Cheaper hotels, and one free day in the middle"
+          ></textarea>
+          <div class="field-meta">
+            <span id="feedbackCount">0 / 1000</span>
+          </div>
+
+          <div class="review-actions">
+            <button type="button" id="approveBtn" class="btn btn-primary">
+              <span class="btn-label">Approve and write final plan</span>
+              <span class="spinner hidden" aria-hidden="true"></span>
+            </button>
+            <button type="button" id="reviseBtn" class="btn btn-outline">
+              <span class="btn-label">Request changes</span>
+              <span class="spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <p class="plan-id">Plan ID <span id="threadInfo"></span></p>
+        </aside>
+
+        <!-- Shown instead of the review panel once the plan is final -->
+        <aside id="donePanel" class="done hidden" aria-labelledby="doneTitle">
+          <h2 id="doneTitle">Plan approved</h2>
+          <p>Your final plan is ready. Copy it or download it as a PDF.</p>
+          <button type="button" id="newTripBtn2" class="btn btn-outline">Start a new trip</button>
+        </aside>
+      </div>
+
+      <!-- Raw notes from each specialist agent -->
+      <section id="notesSection" class="notes hidden" aria-labelledby="notesTitle">
+        <h2 id="notesTitle">What each agent found</h2>
+        <div id="notesList"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    AI Travel Agent: LangGraph agents with MCP tools, a safety check and your review before every final plan.
+  </footer>
+
+  <!-- Libraries, pinned to exact versions so an update can't break the page -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"></script>
+  <script src="/static/script.js"></script>
+</body>
+</html>

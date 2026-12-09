@@ -1,0 +1,29 @@
+# AI Travel Agent - Python 3.13
+# Versions checked December 2026 and tested together.
+
+# --- Agents / LangGraph ---
+langgraph==1.2.25
+langgraph-checkpoint-postgres==3.2.1
+langchain-core==1.9.1
+langchain-groq==1.2.1
+
+# --- MCP ---
+langchain-mcp-adapters==0.3.2
+# mcp must stay below 2.0: langchain-mcp-adapters 0.3.2 requires mcp<2.
+mcp==1.30.0
+# Note: the AviationStack MCP server is not installed here. uvx runs it in
+# its own environment, pinned to aviationstack-mcp 1.8.1 in mcp_client.py.
+
+# --- Database ---
+psycopg[binary]==3.3.9
+psycopg-pool==3.3.3
+
+# --- Web app ---
+fastapi==0.165.2
+uvicorn==0.55.0
+jinja2==3.1.6
+
+# --- Utilities ---
+python-dotenv==1.2.4
+requests==2.34.2
+certifi==2026.11.20

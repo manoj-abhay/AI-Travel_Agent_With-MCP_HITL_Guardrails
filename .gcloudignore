@@ -1,0 +1,16 @@
+# Files NOT uploaded by `gcloud run deploy --source .`
+# (the same list as .dockerignore, so secrets never leave your PC)
+.gcloudignore
+.env
+.env.*
+env.yaml
+venv/
+.venv/
+__pycache__/
+*.pyc
+.git/
+.vscode/
+.idea/
+*.pdf
+*.excalidraw
+*.png
